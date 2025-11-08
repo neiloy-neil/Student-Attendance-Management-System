@@ -1,98 +1,165 @@
-import React, { Suspense, lazy, useState } from 'react';
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
-import Sidebar from './components/layout/Sidebar';
-import Header from './components/layout/Header';
-import LoginPage from './pages/Login';
-import { DataProvider } from './contexts/DataContext';
-import Loading from './components/ui/Loading';
-import { ToastProvider } from './components/ui/ToastProvider';
+import React, { useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AppProvider } from './providers/AppProvider';
+import SignInView from './views/auth/SignIn.view';
+import DashboardView from './views/dashboard/Dashboard.view';
+import MarkAttendanceView from './views/attendance/Mark.view';
+import StudentsListView from './views/students/List.view';
+import ClassesOverviewView from './views/classes/Overview.view';
+import Sidebar from './components/Sidebar';
+import Header from './components/Header';
+import AddStudentView from './views/students/Add.view'; // Import the new AddStudentView
+import ReportsView from './views/reports/Reports.view'; // Import the new ReportsView
+import EditStudentView from './views/students/Edit.view'; // Import the new EditStudentView
+import ClassStudentsView from './views/classes/Students/List.view'; // Import the new ClassStudentsView
 
-// Lazy load pages for better performance
-const DashboardPage = lazy(() => import('./pages/Dashboard'));
-const ClassesPage = lazy(() => import('./pages/Classes'));
-const StudentsPage = lazy(() => import('./pages/Students'));
-const MarkAttendancePage = lazy(() => import('./pages/MarkAttendance'));
-const AttendanceHistoryPage = lazy(() => import('./pages/AttendanceHistory'));
+// Protected route component
+const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const token = localStorage.getItem('token');
+  return token ? <>{children}</> : <Navigate to="/login" replace />;
+};
 
 const App: React.FC = () => {
-  return (
-    <DataProvider>
-      <ToastProvider>
-        <HashRouter>
-          <Routes>
-            <Route path="/login" element={<LoginRoute />} />
-            <Route path="/*" element={<ProtectedLayout />} />
-          </Routes>
-        </HashRouter>
-      </ToastProvider>
-    </DataProvider>
-  );
-};
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
-const LoginRoute: React.FC = () => {
-  // We'll use a simple approach to check auth status
-  const token = localStorage.getItem('token');
-
-  console.log('LoginRoute: token exists:', !!token);
-
-  if (token) {
-    return <Navigate to="/" />;
-  }
-
-  return (
-    <Suspense fallback={<Loading message="Loading login page..." />}>
-      <LoginPage />
-    </Suspense>
-  );
-};
-
-const ProtectedLayout: React.FC = () => {
-  // We'll use a simple approach to check auth status
-  const token = localStorage.getItem('token');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
-  console.log('ProtectedLayout: token exists:', !!token);
-  if (token) {
-    console.log(
-      'ProtectedLayout: token value:',
-      token.substring(0, 20) + '...'
-    );
-  }
-
-  if (!token) {
-    return <Navigate to="/login" />;
-  }
-
-  const handleSidebarToggle = (collapsed: boolean) => {
-    setSidebarCollapsed(collapsed);
+  const toggleSidebar = () => {
+    setIsSidebarOpen(!isSidebarOpen);
   };
 
+  const handleSidebarCollapseChange = (collapsed: boolean) => {
+    setIsSidebarCollapsed(collapsed);
+  };
+
+  // Calculate main content margin based on sidebar state
+  const mainContentMargin = isSidebarCollapsed ? 'md:ml-20' : 'md:ml-64';
+
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar collapsed={sidebarCollapsed} onToggle={handleSidebarToggle} />
-      <div
-        className={`flex-1 flex flex-col overflow-hidden transition-all duration-300 ${
-          sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'
-        }`}
-      >
-        <Header sidebarCollapsed={sidebarCollapsed} />
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 sm:p-6 md:p-8">
-          <Suspense fallback={<Loading message="Loading page content..." />}>
-            <Routes>
-              <Route path="/" element={<DashboardPage />} />
-              <Route path="/classes" element={<ClassesPage />} />
-              <Route path="/students" element={<StudentsPage />} />
-              <Route path="/attendance/mark" element={<MarkAttendancePage />} />
-              <Route
-                path="/attendance/history"
-                element={<AttendanceHistoryPage />}
-              />
-              <Route path="*" element={<Navigate to="/" />} />
-            </Routes>
-          </Suspense>
-        </main>
-      </div>
-    </div>
+    <AppProvider>
+      <Router>
+        <div className="App">
+          <Routes>
+            <Route path="/login" element={<SignInView />} />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route 
+              path="/dashboard" 
+              element={
+                <ProtectedRoute>
+                  <div className="flex">
+                    <Sidebar onCollapseChange={handleSidebarCollapseChange} />
+                    <div className={`flex-1 ${mainContentMargin} mt-16 transition-all duration-300`}>
+                      <Header onMenuClick={toggleSidebar} />
+                      <DashboardView />
+                    </div>
+                  </div>
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/attendance/mark" 
+              element={
+                <ProtectedRoute>
+                  <div className="flex">
+                    <Sidebar onCollapseChange={handleSidebarCollapseChange} />
+                    <div className={`flex-1 ${mainContentMargin} mt-16 transition-all duration-300`}>
+                      <Header onMenuClick={toggleSidebar} />
+                      <MarkAttendanceView />
+                    </div>
+                  </div>
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/students" 
+              element={
+                <ProtectedRoute>
+                  <div className="flex">
+                    <Sidebar onCollapseChange={handleSidebarCollapseChange} />
+                    <div className={`flex-1 ${mainContentMargin} mt-16 transition-all duration-300`}>
+                      <Header onMenuClick={toggleSidebar} />
+                      <StudentsListView />
+                    </div>
+                  </div>
+                </ProtectedRoute>
+              } 
+            />
+            {/* Add route for student creation */}
+            <Route 
+              path="/students/new" 
+              element={
+                <ProtectedRoute>
+                  <div className="flex">
+                    <Sidebar onCollapseChange={handleSidebarCollapseChange} />
+                    <div className={`flex-1 ${mainContentMargin} mt-16 transition-all duration-300`}>
+                      <Header onMenuClick={toggleSidebar} />
+                      <AddStudentView />
+                    </div>
+                  </div>
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/classes" 
+              element={
+                <ProtectedRoute>
+                  <div className="flex">
+                    <Sidebar onCollapseChange={handleSidebarCollapseChange} />
+                    <div className={`flex-1 ${mainContentMargin} mt-16 transition-all duration-300`}>
+                      <Header onMenuClick={toggleSidebar} />
+                      <ClassesOverviewView />
+                    </div>
+                  </div>
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/reports" 
+              element={
+                <ProtectedRoute>
+                  <div className="flex">
+                    <Sidebar onCollapseChange={handleSidebarCollapseChange} />
+                    <div className={`flex-1 ${mainContentMargin} mt-16 transition-all duration-300`}>
+                      <Header onMenuClick={toggleSidebar} />
+                      <ReportsView />
+                    </div>
+                  </div>
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/students/:id/edit" 
+              element={
+                <ProtectedRoute>
+                  <div className="flex">
+                    <Sidebar onCollapseChange={handleSidebarCollapseChange} />
+                    <div className={`flex-1 ${mainContentMargin} mt-16 transition-all duration-300`}>
+                      <Header onMenuClick={toggleSidebar} />
+                      <EditStudentView />
+                    </div>
+                  </div>
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/classes/:id/students" 
+              element={
+                <ProtectedRoute>
+                  <div className="flex">
+                    <Sidebar onCollapseChange={handleSidebarCollapseChange} />
+                    <div className={`flex-1 ${mainContentMargin} mt-16 transition-all duration-300`}>
+                      <Header onMenuClick={toggleSidebar} />
+                      <ClassStudentsView />
+                    </div>
+                  </div>
+                </ProtectedRoute>
+              } 
+            />
+            {/* Catch all unmatched routes */}
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </div>
+      </Router>
+    </AppProvider>
   );
 };
 

@@ -9,14 +9,16 @@ const jwt = require('jsonwebtoken');
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 // Middleware with specific CORS configuration
 app.use(
   cors({
     origin: [
-      'http://localhost:3011',
       'http://localhost:3023',
+      'http://localhost:3024',
+      'http://localhost:3025',
+      'http://localhost:5173',
       'http://192.168.31.234:3023',
     ], // Allow requests from the frontend
     credentials: true,
@@ -167,12 +169,12 @@ let isMongoDBConnected = false;
 console.log('Attempting to connect to MongoDB...');
 console.log(
   'Using connection string:',
-  process.env.MONGODB_URI || 'mongodb://localhost:27017/attendance_system'
+  process.env.MONGODB_URI || 'mongodb://localhost:27017/attendance_system_v2'
 );
 
 mongoose
   .connect(
-    process.env.MONGODB_URI || 'mongodb://localhost:27017/attendance_system'
+    process.env.MONGODB_URI || 'mongodb://localhost:27017/attendance_system_v2'
   )
   .then(() => {
     console.log('MongoDB connected successfully');
